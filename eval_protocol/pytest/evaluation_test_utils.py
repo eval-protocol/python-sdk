@@ -324,7 +324,16 @@ def parse_ep_passed_threshold(
             success_value = float(raw)
             return EvaluationThreshold(success=success_value)
         except ValueError:
+            pass
+        # plugin.py writes a JSON dict when --ep-se-threshold is set,
+        # e.g. '{"success": 0.0, "standard_error": 0.05}'.
+        try:
+            threshold_dict = json.loads(raw)
+        except json.JSONDecodeError:
+            threshold_dict = None
+        if not isinstance(threshold_dict, dict):
             raise ValueError(f"EP_PASSED_THRESHOLD env var exists but can't be parsed: {raw}")
+        return EvaluationThreshold(**threshold_dict)
     if isinstance(default_value, float):
         return EvaluationThreshold(success=default_value)
     if isinstance(default_value, dict):
